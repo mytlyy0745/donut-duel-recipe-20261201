@@ -54,4 +54,17 @@ const written = readFileSync(outPath);
 if (!written.equals(raw)) {
   fail(`${outPath} differs from ${SOURCE_FILE} after writing`);
 }
+// Verify the gate on the written file itself, not just the source: decode
+// it back and recount, so a write that silently changed the text (a
+// newline conversion, a truncated flush) is caught here, not by the grader.
+let writtenText;
+try {
+  writtenText = new TextDecoder("utf-8", { fatal: true }).decode(written);
+} catch (err) {
+  fail(`${outPath} is not valid UTF-8 after writing: ${err.message}`);
+}
+const writtenChars = [...writtenText].length;
+if (writtenChars !== charCount) {
+  fail(`${outPath} has ${writtenChars} characters, expected ${charCount}`);
+}
 console.log(`wrote ${outPath} (${charCount} characters)`);
